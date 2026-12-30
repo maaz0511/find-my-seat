@@ -18,7 +18,7 @@ article{background:#fff;border-radius:20px;padding:18px;margin-top:14px}.big{fon
 .side{writing-mode:vertical-rl;text-align:center;background:#2563eb;color:#fff;font-weight:700;letter-spacing:3px;padding:6px 4px;border-radius:6px;font-size:12px}.side.l{transform:rotate(180deg)}
 </style></head><body>
 <header><h1>Integral University, Lucknow</h1>Department of Computer Application<br><span id="exam">Exam Seat Finder</span></header>
-<main><form id="f"><input id="id" placeholder="Roll / Enrollment number" aria-label="Enrollment or roll number" required><button>Find seat</button></form>
+<main><form id="f"><input id="id" placeholder="Enter Enrollment Number" aria-label="Enrollment Number" required><button>Find seat</button></form>
 <p id="msg" role="status"></p><div id="out"></div></main>
 <script>
 const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -30,9 +30,9 @@ $('f').onsubmit=async e=>{e.preventDefault();$('out').innerHTML='';$('msg').text
     if(r.status===404){$('msg').textContent='Seating plan is not published yet.';return}
     if(!r.ok)throw 0;load(await r.json())}catch(x){$('msg').textContent='Could not load the seat. Please try again.';return}
   const st=data.student;
-  $('msg').textContent=data.papers.length?'':'No seat found. Check the number or contact the department.';
+  $('msg').textContent=data.papers.length?'':'No seat found. Check your Enrollment Number or contact the department.';
   if(!data.papers.length)return;
-  const who=st?`<article class="info"><b>${esc(st.name)}</b>Roll: ${esc(st.roll)}<br>Enrollment: ${esc(st.enrollment||'Not available')}<br>${esc(st.course)} Year ${esc(st.year)}, Group ${esc(st.group)}</article>`:'';
+  const who=st?`<article class="info"><b>${esc(st.name)}</b>Enrollment Number: ${esc(st.enrollment||'Not available')}<br>${esc(st.course)} Year ${esc(st.year)}, Group ${esc(st.group)}</article>`:'';
   const cell=(label,value,cls='')=>`<div class="${cls}"><small>${label}</small><b>${esc(value)}</b></div>`;
   $('out').innerHTML=who+data.papers.map(p=>{
     const [rows,cols,per]=p.layout, [y,c,k]=p.seat.match(/\d+/g).map(Number);
