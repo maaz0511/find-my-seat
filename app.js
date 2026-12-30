@@ -14,20 +14,32 @@ const findLimiter = rateLimit({ windowMs: 5 * 60 * 1000, limit: 300 });
 app.get('/api/seating.json', findLimiter, async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
-    let id = String(req.query.id || '').trim().toUpperCase().slice(0, 40);
+    const id = String(req.query.id || '').trim().toUpperCase().slice(0, 40);
     if (!id) return res.status(400).json({ error: 'Number required' });
-    // a roll number is converted to the enrollment number used as the key in the plan
-    const match = await pool.query(
-      `SELECT s->>'enrollment' AS enrollment FROM datasets, jsonb_array_elements(rows) s
-       WHERE type = 'students' AND upper(s->>'roll') = $1 LIMIT 1`, [id]);
-    if (match.rows[0]?.enrollment) id = match.rows[0].enrollment.toUpperCase();
+    // accept either roll number or enrollment number
+    const found = await pool.query(
+      `SELECT s AS student FROM datasets, jsonb_array_elements(rows) s
+       WHERE type = 'students' AND $1 IN (upper(trim(s->>'roll')), upper(trim(s->>'enrollment'))) LIMIT 1`, [id]);
+    const student = found.rows[0]?.student || null;
+    const keys = [id, student?.enrollment, student?.roll].filter(Boolean).map(k => k.toUpperCase());
     const { rows } = await pool.query(
-      `SELECT plan->>'exam' AS exam, plan->>'session' AS session, plan->'rooms' AS rooms,
-              plan->'students'->($1::text) AS list FROM seating_plans ORDER BY id DESC LIMIT 1`, [id]);
+      `SELECT p.plan->>'exam' AS exam, p.plan->>'session' AS session, p.plan->'rooms' AS rooms,
+        (SELECT p.plan->'students'->k FROM unnest($1::text[]) k WHERE p.plan->'students' ? k LIMIT 1) AS list
+       FROM seating_plans p ORDER BY p.id DESC LIMIT 1`, [keys]);
     if (!rows.length) return res.status(404).json({ error: 'Not published' });
     const { exam, session, rooms, list } = rows[0];
-    const used = Object.fromEntries((list || []).map(x => [x[3], rooms[x[3]]]));
-    res.json({ exam, session, rooms: used, students: list ? { [id]: list } : {} });
+    const subjects = (await pool.query(`SELECT rows FROM datasets WHERE type = 'subjects'`)).rows[0]?.rows || [];
+    const names = new Map(subjects.map(s => [String(s.code).toUpperCase().trim(), s.name]));
+    const papers = (list || []).map(([key, time, paper, room, seat]) => {
+      const [date, shift] = key.split(', shift ');
+      const d = new Date(date + ' 00:00 UTC');
+      return {
+        date, shift, time, room, seat, layout: rooms[room],
+        day: isNaN(d) ? '' : d.toLocaleDateString('en-GB', { weekday: 'long', timeZone: 'UTC' }),
+        courses: String(paper).split('/').map(c => ({ code: c.trim(), name: names.get(c.trim().toUpperCase()) || '' }))
+      };
+    });
+    res.json({ exam, session, student, papers });
   } catch (err) {
     if (err.code === '42P01') return res.status(404).json({ error: 'Not published' });
     console.error(err);
