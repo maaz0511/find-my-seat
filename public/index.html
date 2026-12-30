@@ -30,10 +30,9 @@ $('f').onsubmit=async e=>{e.preventDefault();$('out').innerHTML='';$('msg').text
     if(r.status===404){$('msg').textContent='Seating plan is not published yet.';return}
     if(!r.ok)throw 0;load(await r.json())}catch(x){$('msg').textContent='Could not load the seat. Please try again.';return}
   const st=data.student;
-  $('msg').textContent=data.papers.length?'':'No seat found. Check the number or contact the department.';
-  if(!data.papers.length)return;
+  $('msg').textContent=data.papers.length?'':'No seat found. Check your Enrollment Number or contact the department.';  if(!data.papers.length)return;
   const who=st?`<article class="info"><b>${esc(st.name)}</b>Roll: ${esc(st.roll)}<br>Enrollment: ${esc(st.enrollment||'Not available')}<br>${esc(st.course)} Year ${esc(st.year)}, Group ${esc(st.group)}</article>`:'';
-  const cell=(label,value,cls='')=>`<div class="${cls}"><small>${label}</small><b>${esc(value)}</b></div>`;
+  const who=st?`<article class="info"><b>${esc(st.name)}</b>Enrollment Number: ${esc(st.enrollment||'Not available')}<br>${esc(st.course)} Year ${esc(st.year)}, Group ${esc(st.group)}</article>`:'';
   $('out').innerHTML=who+data.papers.map(p=>{
     const [rows,cols,per]=p.layout, [y,c,k]=p.seat.match(/\d+/g).map(Number);
     let map='';for(let i=1;i<=rows;i++)for(let j=1;j<=cols;j++)map+='<div class="bench">'+Array.from({length:per},(_,n)=>`<i${i==y&&j==c&&n+1==k?' class="me"':''}></i>`).join('')+'</div>';
