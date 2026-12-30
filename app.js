@@ -15,13 +15,13 @@ app.get('/api/seating.json', findLimiter, async (req, res) => {
   res.set('Cache-Control', 'no-store');
   try {
     const id = String(req.query.id || '').trim().toUpperCase().slice(0, 40);
-    if (!id) return res.status(400).json({ error: 'Number required' });
-    // accept either roll number or enrollment number
+    if (!id) return res.status(400).json({ error: 'Enrollment Number required' });
+    // accept only enrollment number
     const found = await pool.query(
-      `SELECT s AS student FROM datasets, jsonb_array_elements(rows) s
-       WHERE type = 'students' AND $1 IN (upper(trim(s->>'roll')), upper(trim(s->>'enrollment'))) LIMIT 1`, [id]);
-    const student = found.rows[0]?.student || null;
-    const keys = [id, student?.enrollment, student?.roll].filter(Boolean).map(k => k.toUpperCase());
+    `SELECT (s - 'roll') AS student FROM datasets, jsonb_array_elements(rows) s
+     WHERE type = 'students' AND upper(trim(s->>'enrollment')) = $1 LIMIT 1`, [id]);
+      const student = found.rows[0]?.student || null;
+      const keys = student ? [id] : [];
     const { rows } = await pool.query(
       `SELECT p.plan->>'exam' AS exam, p.plan->>'session' AS session, p.plan->'rooms' AS rooms,
         (SELECT p.plan->'students'->k FROM unnest($1::text[]) k WHERE p.plan->'students' ? k LIMIT 1) AS list
