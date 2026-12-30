@@ -10,9 +10,15 @@ article{background:#fff;border-radius:20px;padding:18px;margin-top:14px}.big{fon
 .front{text-align:center;border-bottom:4px solid #0b1b3f;margin:8px 0;font-size:12px}
 .map{display:grid;gap:5px}.bench{display:flex;gap:2px;border:1px solid #cbd5e1;border-radius:6px;padding:2px}
 .bench i{flex:1;height:14px;background:#e8eefc;border-radius:3px}.bench i.me{background:#2563eb;outline:2px solid #0b1b3f}
+.info b{font-size:20px;display:block;color:#0b1b3f}.info{color:#64748b}
+.when{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:0 0 12px}.when div{background:#e8eefc;border-radius:12px;padding:8px 12px}
+.when small{display:block;color:#64748b}.when b{font-size:15px}.when .room{grid-column:1/-1;background:#2563eb;color:#fff}.when .room small{color:#dbeafe}.when .room b{font-size:26px}
+.course{margin:0 0 8px}.course b{color:#2563eb;margin-right:6px}
+.hall{display:flex;gap:6px;align-items:stretch}.hall>.scroll{flex:1;min-width:0;overflow-x:auto}
+.side{writing-mode:vertical-rl;text-align:center;background:#2563eb;color:#fff;font-weight:700;letter-spacing:3px;padding:6px 4px;border-radius:6px;font-size:12px}.side.l{transform:rotate(180deg)}
 </style></head><body>
 <header><h1>Integral University, Lucknow</h1>Department of Computer Application<br><span id="exam">Exam Seat Finder</span></header>
-<main><form id="f"><input id="id" placeholder="Enrollment / Roll number" aria-label="Enrollment or roll number" required><button>Find seat</button></form>
+<main><form id="f"><input id="id" placeholder="Roll / Enrollment number" aria-label="Enrollment or roll number" required><button>Find seat</button></form>
 <p id="msg" role="status"></p><div id="out"></div></main>
 <script>
 const $=i=>document.getElementById(i), esc=s=>String(s).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
@@ -23,11 +29,17 @@ $('f').onsubmit=async e=>{e.preventDefault();$('out').innerHTML='';$('msg').text
   try{const r=await fetch('/api/seating.json?id='+encodeURIComponent($('id').value.trim()),{cache:'no-store'});
     if(r.status===404){$('msg').textContent='Seating plan is not published yet.';return}
     if(!r.ok)throw 0;load(await r.json())}catch(x){$('msg').textContent='Could not load the seat. Please try again.';return}
-  const list=Object.values(data.students)[0];
-  $('msg').textContent=list?'':'No seat found. Check the number or contact the department.';
-  $('out').innerHTML=(list||[]).map(([key,time,paper,room,seat])=>{
-    const [rows,cols,per]=data.rooms[room], [y,c,k]=seat.match(/\d+/g).map(Number);
+  const st=data.student;
+  $('msg').textContent=data.papers.length?'':'No seat found. Check the number or contact the department.';
+  if(!data.papers.length)return;
+  const who=st?`<article class="info"><b>${esc(st.name)}</b>Roll: ${esc(st.roll)}<br>Enrollment: ${esc(st.enrollment||'Not available')}<br>${esc(st.course)} Year ${esc(st.year)}, Group ${esc(st.group)}</article>`:'';
+  const cell=(label,value,cls='')=>`<div class="${cls}"><small>${label}</small><b>${esc(value)}</b></div>`;
+  $('out').innerHTML=who+data.papers.map(p=>{
+    const [rows,cols,per]=p.layout, [y,c,k]=p.seat.match(/\d+/g).map(Number);
     let map='';for(let i=1;i<=rows;i++)for(let j=1;j<=cols;j++)map+='<div class="bench">'+Array.from({length:per},(_,n)=>`<i${i==y&&j==c&&n+1==k?' class="me"':''}></i>`).join('')+'</div>';
-    return `<article><b>${esc(paper)}</b><br>${esc(key)}, ${esc(time)}<div class="big">Room ${esc(room)}</div>Row ${y} from front, bench ${c} from left, seat ${k}<div class="front">FRONT (board)</div><div class="map" style="grid-template-columns:repeat(${cols},1fr)" role="img" aria-label="Your seat is highlighted">${map}</div></article>`}).join('');
+    return `<article><div class="when">${cell('Date',p.date)}${cell('Day',p.day)}${cell('Shift',p.shift)}${cell('Time',p.time)}${cell('Room',p.room,'room')}</div>
+      ${p.courses.map(x=>`<p class="course"><b>${esc(x.code)}</b>${esc(x.name)}</p>`).join('')}
+      <p>Row ${y} from front, bench ${c} from the Gate side, seat ${k}</p><div class="front">FRONT (board)</div>
+      <div class="hall"><div class="side l">GATE</div><div class="scroll"><div class="map" style="grid-template-columns:repeat(${cols},minmax(36px,1fr))" role="img" aria-label="Your seat is highlighted">${map}</div></div><div class="side">WINDOW</div></div></article>`}).join('');
 };
 </script></body></html>
