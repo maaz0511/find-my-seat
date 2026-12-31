@@ -16,6 +16,13 @@ article{background:#fff;border-radius:20px;padding:18px;margin-top:14px}.big{fon
 .course{margin:0 0 8px}.course b{color:#2563eb;margin-right:6px}
 .hall{display:flex;gap:6px;align-items:stretch}.hall>.scroll{flex:1;min-width:0;overflow-x:auto}
 .side{writing-mode:vertical-rl;text-align:center;background:#2563eb;color:#fff;font-weight:700;letter-spacing:3px;padding:6px 4px;border-radius:6px;font-size:12px}.side.l{transform:rotate(180deg)}
+/* one neutral tint per shift card */
+article.t0{--tint:#f1f5f9;--deep:#475569}article.t1{--tint:#f5f0e8;--deep:#7c6650}article.t2{--tint:#edf2ee;--deep:#526b5c}
+article.t3{--tint:#f3eef2;--deep:#705c6b}article.t4{--tint:#f2f2f0;--deep:#57534e}
+article[class^="t"]{background:var(--tint);border-left:6px solid var(--deep)}
+article[class^="t"] .when div{background:#fff}article[class^="t"] .when .room{background:var(--deep)}
+article[class^="t"] .when .room small{color:#fff}article[class^="t"] .course b{color:var(--deep)}
+article[class^="t"] .side{background:var(--deep)}article[class^="t"] .bench{background:#fff}
 </style></head><body>
 <header><h1>Integral University, Lucknow</h1>Department of Computer Application<br><span id="exam">Exam Seat Finder</span></header>
 <main><form id="f"><input id="id" placeholder="Enrollment number" aria-label="Enrollment number" required><button>Find seat</button></form>
@@ -34,10 +41,10 @@ $('f').onsubmit=async e=>{e.preventDefault();$('out').innerHTML='';$('msg').text
   if(!data.papers.length)return;
   const who=st?`<article class="info"><b>${esc(st.name)}</b>Enrollment: ${esc(st.enrollment)}<br>${esc(st.course)} Year ${esc(st.year)}, Group ${esc(st.group)}</article>`:'';
   const cell=(label,value,cls='')=>`<div class="${cls}"><small>${label}</small><b>${esc(value)}</b></div>`;
-  $('out').innerHTML=who+data.papers.map(p=>{
+  $('out').innerHTML=who+data.papers.map((p,n)=>{
     const [rows,cols,per]=p.layout, [y,c,k]=p.seat.match(/\d+/g).map(Number);
     let map='';for(let i=1;i<=rows;i++)for(let j=1;j<=cols;j++)map+='<div class="bench">'+Array.from({length:per},(_,n)=>`<i${i==y&&j==c&&n+1==k?' class="me"':''}></i>`).join('')+'</div>';
-    return `<article><div class="when">${cell('Date',p.date)}${cell('Day',p.day)}${cell('Shift',p.shift)}${cell('Time',p.time)}${cell('Room',p.room,'room')}</div>
+    return `<article class="t${n%5}"><div class="when">${cell('Date',p.date)}${cell('Day',p.day)}${cell('Shift',p.shift)}${cell('Time',p.time)}${cell('Room',p.room,'room')}</div>
       ${p.courses.map(x=>`<p class="course"><b>${esc(x.code)}</b>${esc(x.name)}</p>`).join('')}
       <p>Row ${y} from front, bench ${c} from the Gate side, seat ${k}</p><div class="front">FRONT (board)</div>
       <div class="hall"><div class="side l">GATE</div><div class="scroll"><div class="map" style="grid-template-columns:repeat(${cols},minmax(36px,1fr))" role="img" aria-label="Your seat is highlighted">${map}</div></div><div class="side">WINDOW</div></div></article>`}).join('');
